@@ -90,12 +90,11 @@ public class TransactionAnalyzerTests
     }
 
     [Theory]
-    [InlineData(500_000,false, 10,0, "Office","vipka","vipka", "12/10/25", TransactionKind.Transfer, false)] //n
-    [InlineData(500_000,true, 10,0, "Office","vipka","user", "13/10/25", TransactionKind.Transfer, false)]
-    [InlineData(200_000,false, 10,0, "Office","vipka","user", "13/10/25", TransactionKind.Withdrawal, false)]
-    [InlineData(100_000,true, 10,0,"ATM", "vipka", "user", "15/10/25", TransactionKind.Transfer, false)]
-    [InlineData(1_000_000,false, 10,-1_000_000,"Office","vipka", "vipka", "12/10/25", TransactionKind.Transfer, false)]
-    public void AllowsTransactionWithCorrectData(decimal amount, bool isVipClient, int dailyTransactionCount, int dailyTransactionTotal,string channel, string fromAccountType, string toAccountType, string timestamp, TransactionKind transactionKind, bool isInternal)
+    [InlineData(500_000, false, 10, 0, "Office", "vipka", "vipka", "12/10/25", TransactionKind.Transfer, false)]
+    [InlineData(200_000, false, 10, 0, "Office", "vipka", "user", "13/10/25", TransactionKind.Withdrawal, false)]
+    [InlineData(100_000, true, 10, 0, "ATM", "vipka", "user", "15/10/25", TransactionKind.Transfer, false)]
+    [InlineData(1_000_000, false, 10, -1_000_000, "Office", "vipka", "vipka", "11/10/25", TransactionKind.Transfer, false)]
+    public void AllowsTransactionWithCorrectData(decimal amount, bool isVipClient, int dailyTransactionCount, int dailyTransactionTotal, string channel, string fromAccountType, string toAccountType, string timestamp, TransactionKind transactionKind, bool isInternal)
     {
         var tx = new Transaction
         {
@@ -150,7 +149,7 @@ public class TransactionAnalyzerTests
     [Theory]
     [InlineData("Web", "12/10/25")]
     [InlineData("Mobile", "11/10/25")]
-    public void RejectsOnlineTransfersInWeekendsWithDifferentChannels(string channel,string timestamp)
+    public void RejectsOnlineTransfersInWeekendsWithDifferentChannels(string channel, string timestamp)
     {
         var tx = new Transaction
         {
@@ -165,6 +164,27 @@ public class TransactionAnalyzerTests
         };
         Assert.StartsWith("Ошибка", TransactionAnalyzer.AnalyzeTransaction(tx));
     }
+
+    [Theory]
+    [InlineData("Web", "13/10/25")]
+    [InlineData("Mobile", "14/10/25")]
+    public void AllowsOnlineTransfersInWeekdaysWithDifferentChannels(string channel, string timestamp)
+    {
+        var tx = new Transaction
+        {
+            Amount = 1_000,
+            Kind = TransactionKind.Transfer,
+            IsInternal = true,
+            IsVipClient = true,
+            Channel = channel,
+            Timestamp = DateTime.Parse(timestamp),
+            FromAccountType = "Vip",
+            ToAccountType = "User"
+        };
+        
+        Assert.Equal("Транзакция допустима.", TransactionAnalyzer.AnalyzeTransaction(tx));
+    }
+
 
     [Fact]
     public void RejectsWithdrawWithWeb()
